@@ -40,6 +40,16 @@ impl ModuleError {
             _ => STATUS_INTERNAL,
         }
     }
+
+    /// Whether fail-open may route around this error.
+    ///
+    /// Fail-open covers an EPP that is non-responsive or broken. An
+    /// `ImmediateResponse` is a deliberate decision by a healthy EPP (a
+    /// disallowed path, flow-control backpressure, saturation), so forwarding
+    /// the request anyway would bypass that decision.
+    pub(crate) fn allows_failopen(&self) -> bool {
+        !matches!(self, Self::ImmediateResponse(_))
+    }
 }
 
 impl fmt::Display for ModuleError {
@@ -93,6 +103,23 @@ mod tests {
         for code in [201, 204, 300, 429, 503, 599] {
             assert_eq!(ModuleError::ImmediateResponse(code).status(), code);
         }
+    }
+
+    #[test]
+    fn immediate_response_never_fails_open() {
+        for code in [0, 200, 403, 429, 503] {
+            assert!(!ModuleError::ImmediateResponse(code).allows_failopen());
+        }
+    }
+
+    #[test]
+    fn epp_failures_allow_failopen() {
+        assert!(ModuleError::GrpcFrame("x".into()).allows_failopen());
+        assert!(ModuleError::ProtoDecode("x".into()).allows_failopen());
+        assert!(ModuleError::InvalidResponse("x".into()).allows_failopen());
+        assert!(ModuleError::NoEndpoint.allows_failopen());
+        assert!(ModuleError::Timeout.allows_failopen());
+        assert!(ModuleError::Transport("x".into()).allows_failopen());
     }
 
     #[test]

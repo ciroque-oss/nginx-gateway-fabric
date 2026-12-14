@@ -62,9 +62,10 @@ body.
 - **Request-phase fail-close** — Without it, the request is rejected with the EPP's status
   code (504 on timeout, otherwise 500, logged at `error`).
 - **Request-phase ImmediateResponse** — If the EPP rejects the request with an
-  `ImmediateResponse`, it follows the same fail-open policy as other request-phase
-  errors. Without `inference_failopen`, its status code (typically 503 or 429)
-  is returned through nginx's response finalization. Informational and success
+  `ImmediateResponse`, its status code (for example 403, 429 or 503) is returned
+  through nginx's response finalization, regardless of `inference_failopen`. The
+  rejection is a decision by a responsive EPP, not a failure to reach it, so
+  fail-open does not route around it. Informational and success
   codes other than 201 and 204 are mapped to 500 because they cannot generate a
   terminal response through the PRECONTENT return path. Response bodies and headers
   from `ImmediateResponse` are not passed through.

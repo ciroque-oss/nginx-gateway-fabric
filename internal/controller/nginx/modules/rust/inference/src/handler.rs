@@ -1487,7 +1487,8 @@ unsafe fn for_each_elt<'a>(list: &'a ngx_list_t, mut f: impl FnMut(&'a ngx_table
 }
 
 /// Handle an EPP failure: fail open to the configured endpoint, or return the
-/// error's HTTP status.
+/// error's HTTP status. An `ImmediateResponse` is never failed open: it is the
+/// EPP's decision, not a failure to reach it.
 unsafe fn handle_epp_failure(
     r: *mut ngx_http_request_t,
     mut ctx: NonNull<RequestCtx>,
@@ -1496,7 +1497,7 @@ unsafe fn handle_epp_failure(
 ) -> ngx_int_t {
     let log = unsafe { request_log(r) };
 
-    if let Some(ref failopen) = conf.failopen {
+    if let Some(failopen) = conf.failopen.as_ref().filter(|_| err.allows_failopen()) {
         ngx_log_error!(
             NGX_LOG_WARN,
             log,

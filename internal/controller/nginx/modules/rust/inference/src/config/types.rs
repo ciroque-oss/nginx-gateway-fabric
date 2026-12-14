@@ -174,8 +174,9 @@ pub(crate) struct LocationConfig {
     pub ssl_name: Option<String>,
 
     /// Upstream name for fail-open (`inference_failopen`).
-    /// When set, any EPP failure resolves to this upstream instead of
-    /// returning an error status.
+    /// When set, an EPP failure (transport error, timeout, malformed or
+    /// endpoint-less reply) resolves to this upstream instead of returning an
+    /// error status. An EPP `ImmediateResponse` is always returned as-is.
     pub failopen: Option<String>,
 
     /// Response processing phase (`inference_epp_response_phase`).
